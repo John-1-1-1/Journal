@@ -1,0 +1,68 @@
+@page "/journal" 
+@using Microsoft.AspNetCore.Authorization 
+
+@rendermode InteractiveServer
+@attribute [Authorize]
+
+<RadzenDialog />
+<RadzenNotification/>
+<RadzenContextMenu />
+<RadzenTooltip />
+
+<ul class="nav nav-tabs" id="myTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="event" data-bs-toggle="tab" data-bs-target="#event-tab" type="button"
+                role="tab" aria-controls="event-tab" aria-selected="false" @onclick="UpdateFrom">События</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tasks" data-bs-toggle="tab" data-bs-target="#tasks-tab" type="button"
+                role="tab" aria-controls="tasks-tab" aria-selected="false" @onclick="UpdateFrom">Задачи</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="notes" data-bs-toggle="tab" data-bs-target="#notes-tab" type="button"
+                role="tab" aria-controls="notes-tab" aria-selected="true" @onclick="UpdateFrom">Заметки</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="time-tracker" data-bs-toggle="tab" data-bs-target="#time-tracker-tab" type="button"
+                role="tab" aria-controls="time-tracker-tab" aria-selected="true" @onclick="UpdateFrom">Тайм-трекер</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="reminders" data-bs-toggle="tab" data-bs-target="#reminders-tab" type="button"
+                role="tab" aria-controls="reminders-tab" aria-selected="true" @onclick="UpdateFrom">Напоминания</button>
+    </li>
+    
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="archive" data-bs-toggle="tab" data-bs-target="#archive-tab" type="button"
+                role="tab" aria-controls="archive-tab" aria-selected="true" @onclick="UpdateFrom">Архив</button>
+    </li>
+</ul>
+
+<div class="tab-content py-3"> 
+    <div class="tab-pane fade show active" id="event-tab" role="tabpanel" aria-labelledby="event-tab">
+       1
+    </div>
+
+    <div class="tab-pane fade" id="tasks-tab" role="tabpanel" aria-labelledby="tasks-tab">
+       2
+    </div>
+    <div class="tab-pane fade" id="notes-tab" role="tabpanel" aria-labelledby="notes-tab">
+        3
+    </div> 
+    <div class="tab-pane fade" id="time-tracker-tab" role="tabpanel" aria-labelledby="time-tracker-tab">
+        4
+    </div>
+
+    <div class="tab-pane fade" id="reminders-tab" role="tabpanel" aria-labelledby="reminders-tab">
+        5
+    </div>
+    <div class="tab-pane fade" id="archive-tab" role="tabpanel" aria-labelledby="archive-tab">
+        6
+    </div> 
+</div> 
+
+
+@code{
+    private void UpdateFrom() {
+        StateHasChanged();
+    }
+}

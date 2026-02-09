@@ -1,0 +1,33 @@
+﻿@inherits LayoutComponentBase
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4 d-flex align-items-center 
+justify-content-between" style="padding-left: 0rem !important; "> 
+            
+            <button class="btn btn-link p-0" onclick="toggleSidebarDirectly()">
+                <span class="bi bi-list" style="font-size: 1.8rem; color: #333;"></span>
+            </button>
+ 
+            <span class="fw-bold">JournalTasks</span>
+        </div>
+
+        <article class="content">
+            @Body
+        </article>
+    </main>
+</div>
+
+<script>
+    function toggleSidebarDirectly() {
+        const page = document.querySelector('.sidebar');
+        if (page) {
+            page.classList.toggle('sidebar-collapsed');
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 300);
+        }
+    }
+</script>
