@@ -1,0 +1,137 @@
+@using JournalWeb.Components.Journal.Tasks.Modal
+@using JournalWeb.Components.Services
+@using JournalWeb.Components.Shared
+@using JournalWeb.Data.Table
+@inject TaskService TaskService 
+
+@rendermode InteractiveServer
+
+<AddTaskModal @ref="_addTaskModal" UserId="@UserId" ActionParentForm="ActionParentForm"></AddTaskModal>
+
+
+
+<RadzenButton Icon="add" 
+              ButtonStyle="ButtonStyle.Danger" 
+              Variant="Variant.Text" 
+              Size="ButtonSize.Small"  
+              Click="OpenAddForm"/>
+
+<RadzenRow Gap="1rem" Style="overflow-x: auto; flex-wrap: nowrap; padding: 1rem; min-height: 80vh;">
+    
+    @* Колонка 1: Просрочено *@
+    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px;">
+        <div class="column-header overdue">
+            <RadzenIcon Icon="warning" />
+            <RadzenText TextStyle="TextStyle.H6">Просрочено (@Overdue.Count())</RadzenText>
+        </div>
+        <TaskGrid EditTask="EditTask" Tasks="@Overdue" OnTaskUpdated="@HandleUpdateInternal" />
+    </RadzenColumn>
+
+    @* Колонка 2: Сегодня *@
+    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px;">
+        <div class="column-header today">
+            <RadzenIcon Icon="event_available" />
+            <RadzenText TextStyle="TextStyle.H6">Сегодня</RadzenText>
+        </div>
+        <TaskGrid EditTask="EditTask" Tasks="@Today" OnTaskUpdated="@HandleUpdateInternal" />
+    </RadzenColumn>
+
+    @* Колонка 3: Эта неделя *@
+    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px;">
+        <div class="column-header week">
+            <RadzenIcon Icon="calendar_view_week" />
+            <RadzenText TextStyle="TextStyle.H6">Эта неделя</RadzenText>
+        </div>
+        <TaskGrid EditTask="EditTask" Tasks="@ThisWeek" OnTaskUpdated="@HandleUpdateInternal" />
+    </RadzenColumn>
+
+    @* Колонка 4: Следующая неделя *@
+    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px;">
+        <div class="column-header next-week">
+            <RadzenIcon Icon="next_plan" />
+            <RadzenText TextStyle="TextStyle.H6">След. неделя</RadzenText>
+        </div>
+        <TaskGrid EditTask="EditTask" Tasks="@NextWeek" OnTaskUpdated="@HandleUpdateInternal" />
+    </RadzenColumn>
+
+    @* Колонка 5: Позже *@
+    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px;">
+        <div class="column-header month">
+            <RadzenIcon Icon="calendar_month" />
+            <RadzenText TextStyle="TextStyle.H6">В этом месяце</RadzenText>
+        </div>
+        <TaskGrid EditTask="EditTask" Tasks="@ThisMonth" OnTaskUpdated="@HandleUpdateInternal" />
+    </RadzenColumn>
+
+</RadzenRow>
+
+<style>
+    .column-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+        border-radius: 8px 8px 0 0;
+        background-color: var(--rz-base-200);
+        margin-bottom: 4px;
+    }
+    .overdue { border-bottom: 4px solid var(--rz-danger); color: var(--rz-danger); }
+    .today { border-bottom: 4px solid var(--rz-success); }
+    .week { border-bottom: 4px solid var(--rz-info); }
+    .next-week { border-bottom: 4px solid var(--rz-secondary); }
+    .month { border-bottom: 4px solid var(--rz-base-500); }
+</style>
+
+@code {
+
+    private AddTaskModal _addTaskModal;
+    
+    [Parameter] public string? UserId { get; set; } = string.Empty;
+
+    public IList<TodoTask> AllTasks { get; set; }  
+ 
+    private IEnumerable<TodoTask> Overdue => AllTasks.Where(t => t.DueDate.Date < DateTime.Today && !t.IsCompleted);
+    private IEnumerable<TodoTask> Today => AllTasks.Where(t => t.DueDate.Date == DateTime.Today);
+    
+    private IEnumerable<TodoTask> ThisWeek => AllTasks.Where(t => 
+        t.DueDate.Date > DateTime.Today && t.DueDate.Date < GetStartOfNextWeek());
+
+    private IEnumerable<TodoTask> NextWeek => AllTasks.Where(t => 
+        t.DueDate.Date >= GetStartOfNextWeek() && t.DueDate.Date < GetStartOfNextWeek().AddDays(7));
+
+    private IEnumerable<TodoTask> ThisMonth => AllTasks.Where(t => 
+        t.DueDate.Date >= GetStartOfNextWeek().AddDays(7) && t.DueDate.Date <= GetEndOfMonth());
+
+    protected override void OnInitialized() {
+        AllTasks = TaskService.GetTaskByUser(UserId);
+    }
+    
+    private DateTime GetStartOfNextWeek() {
+        var now = DateTime.Today;
+        int diff = (7 + (now.DayOfWeek - DayOfWeek.Monday)) % 7;
+        return now.AddDays(diff == 0 ? 7 : diff);
+    }
+
+    private DateTime GetEndOfMonth() => new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1).AddDays(-1);
+
+    private async Task HandleUpdateInternal(TodoTask task) {
+        AllTasks = TaskService.GetTaskByUser(UserId); 
+        StateHasChanged();
+    }
+
+
+    private void OpenAddForm(MouseEventArgs obj) {
+        _addTaskModal?.Open(); 
+        StateHasChanged();
+    }
+
+    private void ActionParentForm() {
+        AllTasks = TaskService.GetTaskByUser(UserId);
+        StateHasChanged();
+    }
+
+    private void EditTask(TodoTask obj) {
+        _addTaskModal.Open(obj);
+    }
+
+}

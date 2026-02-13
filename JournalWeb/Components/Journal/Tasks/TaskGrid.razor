@@ -1,0 +1,162 @@
+@inject TooltipService tooltipService
+@using JournalWeb.Components.Services
+@using JournalWeb.Data.Table
+@using Markdig
+@inject MyDialogService DialogService
+@inject TaskService TaskService
+ 
+
+<RadzenDataList class="rz-p-0" Data="@Tasks" TItem="TodoTask" Gap="0"  AllowPaging="false">
+    <Template Context="task" >
+        
+        <div style="position: relative;   ">
+            <div style="display: flex; justify-content: space-between; align-items: center;  ">
+                <div style="width: 60px; display: flex; align-items: center; gap: 8px;">
+                    <RadzenCheckBox Value="@task.IsCompleted" TValue="bool" 
+                                    Change="@(args => OnStatusChanged(task, args))" 
+                                    Style="margin: 0 !important; width: 18px; height: 18px;" />
+                </div>
+                
+                 
+                @{
+                    var timeText = GetTimeRemaining(task.DueDate);
+                    var style = GetBadgeStyle(task.DueDate);
+                }
+                <RadzenBadge BadgeStyle="@style" Text="@timeText" IsPill="true" 
+                             Style="font-size: 10px; padding: 2px 8px; font-weight: bold;" />
+            
+                <div style="display: flex; align-items: center; gap: 4px;"> 
+                    <RadzenButton Icon="edit" 
+                                  ButtonStyle="ButtonStyle.Light" 
+                                  Variant="Variant.Text" 
+                                  Size="ButtonSize.Small"  
+                                  Click="() => editTask(task)"
+                                  Style="color: black !important; width: 28px; height: 28px; padding: 0;" />
+ 
+                    <RadzenButton Icon="delete" 
+                                  ButtonStyle="ButtonStyle.Danger" 
+                                  Variant="Variant.Text" 
+                                  Size="ButtonSize.Small"  
+                                  Click="() => deleteTask(task)"
+                                  Style="width: 28px; height: 28px; padding: 0; --rz-button-text-color: var(--rz-danger);" />
+                </div>
+                </div>
+ 
+            <div style="margin-bottom: 4px;">
+                <span style="@(task.IsCompleted ? "text-decoration: line-through; opacity: 0.5;" : "font-weight: 700;") font-size: 1.1rem; color: var(--rz-text-title-color); display: block;">
+                    @task.Title
+                </span>
+            </div>
+
+                @if (!string.IsNullOrEmpty(task.Description))
+                {
+                    <div class="markdown-content" 
+                         style="opacity: 0.8; font-size: 0.9rem; line-height: 1.4; color: var(--rz-text-secondary-color); padding-top: 8px; border-top: 1px dashed #eee; margin-top: 8px;">
+                        @ConvertToHtml(task.Description)
+                    </div>
+                }
+        </div>
+     
+ 
+    </Template>
+</RadzenDataList>
+ 
+<style>
+
+    .black-menu-icon .rz-navigation-item-icon {
+        color: black !important;
+    }
+    
+    .rz-datalist-content {
+        padding: 0 !important;
+        background-color: transparent !important;
+    }
+    .rz-datalist-item {
+        padding: 0 !important;
+        background-color: transparent !important;
+        border: none !important;
+    }
+
+    .rz-datalist-data{
+        padding: 0 !important;
+        margin: 7px 0 !important;
+        width: 100% ;
+    }
+
+    .rz-datalist-data li{
+        padding:10px 5px 5px 5px !important;
+        margin: 0 !important; 
+    }
+</style>
+
+@code {
+     
+    
+    private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
+        .UseAdvancedExtensions()
+        .Build();
+
+    public static MarkupString ConvertToHtml(string markdown)
+    {
+        if (string.IsNullOrEmpty(markdown)) return new MarkupString(string.Empty);
+        var html = Markdown.ToHtml(markdown, Pipeline);
+        return new MarkupString(html);
+    } 
+    [Parameter]
+    public IEnumerable<TodoTask> Tasks { get; set; }
+
+    [Parameter]
+    public EventCallback<TodoTask> OnTaskUpdated { get; set; }
+    
+    [Parameter]
+    public EventCallback<TodoTask> EditTask { get; set; }
+  
+    private BadgeStyle GetBadgeStyle(DateTime date)
+    {
+        if (date < DateTime.Today) return BadgeStyle.Danger;
+        if (date == DateTime.Today) return BadgeStyle.Success;
+        return BadgeStyle.Info;
+    }
+
+    private string GetTimeRemaining(DateTime dueDate)
+    {
+        var diff = dueDate - DateTime.Now;
+        var absDiff = diff.Duration(); 
+    
+        string prefix = diff.TotalSeconds < 0 ? "-" : "";
+        string result;
+
+        if (absDiff.TotalDays >= 1)
+            result = $"{(int)absDiff.TotalDays}Д";
+        else if (absDiff.TotalHours >= 1)
+            result = $"{(int)absDiff.TotalHours}Ч";
+        else
+            result = $"{(int)absDiff.TotalMinutes}М";
+
+        return prefix + result;
+    }
+     
+    private async Task OnStatusChanged(TodoTask task, bool value) {
+        task.IsCompleted = value;
+        TaskService.UpdateTask(task);
+        // wait OnTaskUpdated.InvokeAsync(task);
+    }
+
+    async Task deleteTask(TodoTask task) { 
+        bool isConfirmed = await DialogService.ShowAsync("Удаление", @<p>Удалить эту задачу?</p>);
+ 
+        if (isConfirmed) {
+            task.Active = false;
+            TaskService.UpdateTask(task);
+        }
+        StateHasChanged();
+        await OnTaskUpdated.InvokeAsync(task);
+    }
+    
+    void ShowTooltip(ElementReference elementRef, string text) => 
+        tooltipService.Open(elementRef, text, new TooltipOptions { Duration = 2000 });
+
+    private void editTask(TodoTask task) {
+        EditTask.InvokeAsync(task);
+    }
+}

@@ -1,0 +1,74 @@
+@using JournalWeb.Components.Services
+@using JournalWeb.Components.Shared
+@inject MyDialogService DialogService
+
+@rendermode InteractiveServer
+
+<Modal @ref="_modal" Hide="Close">
+
+<Title> 
+    Добавить задачу
+
+</Title> 
+<Body>
+<RadzenStack Gap="1.5rem" Class="rz-p-2">
+    @* Верхняя часть с иконкой и предупреждением *@
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="1rem">
+        <RadzenIcon Icon="warning" Style="font-size: 48px; color: var(--rz-danger);" />
+        <RadzenStack Gap="0">
+            <RadzenText TextStyle="TextStyle.H6" Class="rz-mb-0">Подтверждение удаления</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2">Это действие нельзя будет отменить.</RadzenText>
+        </RadzenStack>
+    </RadzenStack>
+
+    @* Текст с названием удаляемого объекта *@
+    <RadzenAlert Title="Внимание" AlertStyle="AlertStyle.Danger" Variant="Variant.Flat" Shade="Shade.Lighter" AllowClose="false">
+        Вы действительно хотите удалить задачу: <strong>@TaskTitle</strong>?
+    </RadzenAlert>
+
+    @* Кнопки управления *@
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="1rem">
+        <RadzenButton Text="Отмена" 
+                      ButtonStyle="ButtonStyle.Light" 
+                      Click="@Close" 
+                      Style="min-width: 100px;" />
+            
+        <RadzenButton Text="Удалить" 
+                      ButtonStyle="ButtonStyle.Danger" 
+                      Icon="delete_forever" 
+                      Click="OnConfirmDelete" 
+                      Style="min-width: 120px;" />
+    </RadzenStack>
+</RadzenStack>
+</Body>
+</Modal> 
+
+@code {
+    
+    
+    private Modal _modal;
+
+    [Parameter] public string TaskTitle { get; set; } = "Название задачи";  
+
+    
+    private async Task OnConfirmDelete()
+    {
+        
+        DialogService.Close(true);
+        
+        _modal.Close();
+    }
+
+    public void Close() {
+        DialogService.Close(false);
+        _modal.Close();
+    }
+
+    public void Open(string arg1, RenderFragment arg2) {
+
+        TaskTitle = arg1;
+        _modal?.Open(); 
+        StateHasChanged();
+    }
+
+}

@@ -1,0 +1,141 @@
+@inject IJSRuntime JSRuntime
+
+<div @ref="modalContainer" class="modal @_modalClass" tabindex="-1" role="dialog"
+     style="display:@_modalDisplay; overflow: hidden; background: rgba(0,0,0,0.5); pointer-events: @(_modalDisplay == "block" ? "auto" : "none")">
+    
+    <div @ref="modalDialog" class="modal-dialog" role="document"
+         style="width: fit-content; position: absolute;  margin: 0; @_dynamicStyles">
+
+        <div class="modal-content">
+            @if (Title != null) {
+                <div @ref="modalHeader" class="modal-header draggable-header" style="cursor: move; user-select: none; background: #f8f9fa; display: flex; justify-content: space-between;">
+                    <h5 class="modal-title">@Title</h5>
+                    
+                    @* Кнопка закрытия (крестик) *@
+                    <button type="button" @onclick="CloseX" 
+                            style="background: transparent; border: none; font-size: 1.5rem; line-height: 1; color: #000; opacity: 0.5; cursor: pointer; padding: 0 0.5rem;"
+                            onmouseover="this.style.opacity='1'" 
+                            onmouseout="this.style.opacity='0.5'">
+                        <span>&times;</span>
+                    </button>
+                </div>
+            }
+            <div class="modal-body" style="background: white;">
+                @Body
+            </div>
+            @if (Footer != null) {
+                <div class="modal-footer" style="background: white;">
+                    @Footer
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? Title { get; set; }
+    [Parameter] public RenderFragment? Body { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+
+    [Parameter] public Action Hide { get; set; }
+
+    private ElementReference modalContainer;
+    private ElementReference modalDialog;
+    private ElementReference modalHeader;
+
+    private string _modalDisplay = "none";
+    private string _modalClass = "";
+    private bool _shouldInit = false;
+    private string _dynamicStyles = "visibility: hidden; opacity: 0;";
+    public async Task Open() {
+        _dynamicStyles = "visibility: hidden; opacity: 0;";
+        _modalDisplay = "block";
+        _shouldInit = true;  
+        _modalClass = "show";
+        // Небольшая пауза, чтобы DOM отрисовался
+        //await JSRuntime.InvokeVoidAsync("eval", "arguments[0].style.left=''; arguments[0].style.top=''; arguments[0].style.opacity='0';", modalDialog);
+        
+        
+        StateHasChanged();
+ 
+   }
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender) {
+        if (_shouldInit) {
+            _shouldInit = false;
+            // Вызываем JS без Delay. DOM уже готов.
+            await JSRuntime.InvokeVoidAsync("initModal", modalContainer, modalDialog, modalHeader);
+        }
+    }
+    
+    public void Close() {
+        _modalDisplay = "none";
+        _modalClass = ""; 
+        // Мгновенно "забываем" позицию для следующего открытия
+        _dynamicStyles = "visibility: hidden; opacity: 0; left: ; top: ;";
+        StateHasChanged();
+    }
+
+
+    private void CloseX() {
+        Close();
+        Hide.Invoke();
+         
+        
+    }
+
+}
+
+<script>
+    window.initModal = (container, dialog, header) => {
+        if (!container || !dialog) return;
+
+        // 1. Сбрасываем старые координаты (на всякий случай)
+       
+
+        // 2. Считаем размеры, пока visibility: hidden
+        const bRect = container.getBoundingClientRect();
+        const dRect = dialog.getBoundingClientRect();
+
+        let initialLeft = (bRect.width - dRect.width) / 2;
+        let initialTop = (bRect.height - dRect.height) / 3;
+
+        // 3. Устанавливаем позицию
+        dialog.style.left = Math.max(0, initialLeft) + "px";
+        dialog.style.top = Math.max(0, initialTop) + "px";
+
+        // 4. ТЕПЕРЬ ПОКАЗЫВАЕМ. Браузер отрисует это одновременно с координатами.
+
+        dialog.style.visibility = "visible";
+        dialog.style.opacity = "1";
+        
+        // Код перетаскивания (без изменений)
+        if (!header || header.dataset.initialized === "true") return;
+        header.dataset.initialized = "true";
+
+        header.onmousedown = (e) => {
+
+            e.preventDefault();
+            const currentBRect = container.getBoundingClientRect();
+            let shiftX = e.clientX - dialog.getBoundingClientRect().left;
+            let shiftY = e.clientY - dialog.getBoundingClientRect().top;
+
+            function onMouseMove(ev) {
+                let newLeft = ev.clientX - currentBRect.left - shiftX;
+                let newTop = ev.clientY - currentBRect.top - shiftY;
+
+                const maxLeft = currentBRect.width - dialog.offsetWidth;
+                const maxTop = currentBRect.height - dialog.offsetHeight;
+
+                dialog.style.left = Math.max(0, Math.min(newLeft, maxLeft)) + "px";
+                dialog.style.top = Math.max(0, Math.min(newTop, maxTop)) + "px";
+            }
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.onmouseup = () => {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.onmouseup = null;
+            };
+        };
+    };
+</script>

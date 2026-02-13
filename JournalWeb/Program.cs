@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using JournalWeb.Components;
 using JournalWeb.Components.Account;
+using JournalWeb.Components.Services;
 using JournalWeb.Data;
 using Radzen;
 
@@ -16,7 +17,12 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 
+builder.Services.AddScoped<IUserService, UserService>();
+
 builder.Services.AddRadzenComponents();
+builder.Services.AddScoped<MyDialogService>();
+builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<CategoryService>(); 
 
 builder.Services.AddAuthentication(options => {
         options.DefaultScheme = IdentityConstants.ApplicationScheme;

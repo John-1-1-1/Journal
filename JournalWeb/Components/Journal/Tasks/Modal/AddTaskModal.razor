@@ -1,0 +1,105 @@
+
+@using JournalWeb.Components.Services
+@using JournalWeb.Components.Shared
+@using JournalWeb.Data.Table
+@using Markdig
+@using Microsoft.AspNetCore.Authorization
+
+@inject TaskService TaskService
+
+@rendermode InteractiveServer
+@attribute [Authorize]
+
+<Modal @ref="_modal">
+    <Title>
+        Добавить задачу
+    </Title>
+
+    <Body>
+    <RadzenTemplateForm TItem="TodoTask" Data="@newTask" Submit="@HandleSubmit">
+        <RadzenStack Gap="1.5rem" Style="padding: 1rem;">
+            <RadzenStack Orientation="Orientation.Horizontal">
+
+                <RadzenFormField Text="Название задачи" Variant="Variant.Outlined" Style="width: 100%;">
+                    <RadzenTextBox @bind-Value="@newTask.Title" Name="Title" Style="width: 100%;"/>
+                    <RadzenRequiredValidator Component="Title" Text="Заголовок обязателен"/>
+                </RadzenFormField>
+
+                <RadzenFormField Text="Крайний срок" Variant="Variant.Outlined" Style="width: 100%;">
+                    <RadzenDatePicker @bind-Value="@newTask.DueDate" ShowTime="true" DateFormat="dd.MM.yyyy HH:mm"
+                                      Style="width: 100%;"/>
+                </RadzenFormField>
+            </RadzenStack>
+
+            <RadzenTabs RenderMode="TabRenderMode.Client">
+                <Tabs>
+                    <RadzenTabsItem Text="Редактор">
+                        <RadzenFormField Text="Описание (Markdown поддерживается)" Variant="Variant.Outlined"
+                                         Style="width: 100%;">
+                            <RadzenTextArea @bind-Value="@newTask.Description"
+                                            Placeholder="Используйте # Заголовок, * список, **жирный**..."
+                                            Rows="8" Style="width: 100%; font-family: monospace;"/>
+                        </RadzenFormField>
+                    </RadzenTabsItem>
+
+                    <RadzenTabsItem Text="Предпросмотр">
+                        <div class="markdown-preview"
+                             style="min-height: 165px; padding: 1rem; border: 1px solid #ccc; border-radius: 4px; background: #fafafa;">
+                            @MarkdownToHtml(newTask.Description)
+                        </div>
+                    </RadzenTabsItem>
+                </Tabs>
+            </RadzenTabs>
+
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="1rem">
+                <RadzenButton ButtonType="ButtonType.Submit" Text="Создать задачу" Icon="add_task"
+                              ButtonStyle="ButtonStyle.Primary"/>
+            </RadzenStack>
+
+        </RadzenStack>
+    </RadzenTemplateForm>
+    </Body>
+</Modal>
+
+@code {
+    private Modal _modal;
+
+    TodoTask newTask;
+    bool IsEdit = false;
+
+    [Parameter] public string UserId { get; set; } = String.Empty;
+    [Parameter] public Action ActionParentForm { get; set; } = () => { };
+
+    public void Open(TodoTask? todoTask = null) {
+        if (todoTask == null) {
+            newTask = new TodoTask();
+            IsEdit = false;
+        }
+        else {
+            newTask = todoTask;
+            IsEdit = true;
+        }
+
+        _modal?.Open();
+        StateHasChanged();
+    }
+
+    private static readonly MarkdownPipeline pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
+
+    public MarkupString MarkdownToHtml(string rawText)
+        => (MarkupString)Markdown.ToHtml(rawText ?? "", pipeline);
+
+    private void HandleSubmit(TodoTask obj) {
+        if (IsEdit) {
+            TaskService.UpdateTask(obj);
+        }
+        else {
+            obj.CreatorId = UserId;
+            TaskService.CreateTask(obj);
+        }
+
+        ActionParentForm.Invoke();
+        _modal?.Close();
+    }
+
+}

@@ -1,0 +1,73 @@
+ 
+ 
+@*
+@using JournalWeb.Components.Services
+@using JournalWeb.Data
+@using JournalWeb.Data.Table
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore 
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+
+@rendermode InteractiveServer
+@inject IUserService UserService
+@inject TaskService TaskService
+@attribute [Authorize]
+ 
+
+<style>
+    .rz-scheduler-nav {
+        flex: none; /* Чтобы шапка не тянулась */
+    }
+.rz-event-content{
+    max-width: 400px;
+}
+    /* Ограничение высоты ячейки времени */
+    .rz-slot-hour {
+        height: 40px !important;
+    }
+</style>
+<div style="border: 1px solid #e6e6e6; overflow: hidden; height: calc(100vh - 140px);">
+    <div class="rz-p-2 d-flex gap-2" style="background-color: #f6f7f9; border-bottom: 1px solid #e6e6e6;">
+        <RadzenButton Icon="add_circle_outline" Text="Категория"  
+                      ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" />
+        
+        <RadzenButton Icon="add_circle_outline" Text="Задача"  
+                      ButtonStyle="ButtonStyle.Success" Size="ButtonSize.Small" />
+    </div>
+
+    <RadzenScheduler @bind-Date="@date"
+                     Data="@_dailyTasks"
+                     TItem="TodoTask"
+                     StartProperty="Start"
+                     EndProperty="End"
+                     TextProperty="Title"
+                     Style="height: 100%; min-height: 400px; max-height: 1300px;"
+                     AppointmentSelect=@OnAppointmentSelect
+                     AppointmentRender=@OnAppointmentRender>
+        <RadzenDayView StartTime="@TimeSpan.Zero" EndTime="@TimeSpan.FromHours(24)" TimeFormat="HH:mm" />
+        <RadzenWeekView StartTime="@TimeSpan.Zero" EndTime="@TimeSpan.FromHours(24)" TimeFormat="HH:mm" />
+        <RadzenMonthView />
+    </RadzenScheduler>
+</div>
+ 
+
+@code {
+ 
+    DateTime date = DateTime.Today;
+
+    IList<TodoTask> _dailyTasks = new List<TodoTask>();
+    
+    
+    
+    private void OnAppointmentRender(SchedulerAppointmentRenderEventArgs<TodoTask> obj) {
+        obj.Attributes["style"] = "background: " + obj.Data?.Category.Color;
+    }
+
+    
+    void OnAppointmentSelect(SchedulerAppointmentSelectEventArgs<TodoTask> args) {
+        /*currentTask = args.Data;
+        isEditing = true;
+        _addTaskModal.Open();*/
+    }
+    
+} *@
