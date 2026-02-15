@@ -1,0 +1,75 @@
+
+@*
+@using JournalWeb.Components.Journal.Shared
+@using JournalWeb.Components.Services
+@using JournalWeb.Data.Table
+@using Microsoft.AspNetCore.Authorization
+
+@inject DeltaTimesService DeltaTimesService
+
+@rendermode InteractiveServer
+@attribute [Authorize]
+
+
+
+<RadzenDataGrid
+    GridLines="DataGridGridLines.Vertical"
+    Data="@_tasks"
+    TItem="TaskModel"
+    AllowColumnResize="true"
+    ColumnResized=@OnColumnResized>
+    
+    <Columns>
+        <RadzenDataGridColumn Property="@nameof(TaskModel.Id)"
+                              Filterable="false"
+                              Title="ID"
+                              Width="80px"
+                              TextAlign="TextAlign.Center"/>
+        <RadzenDataGridColumn Property="@nameof(TaskModel.Title)" Title="Наименование"/>
+        <RadzenDataGridColumn Property="@nameof(TaskModel.Start)" Width="200px" Title="Затраченное время"/>
+        <RadzenDataGridColumn Width="100px" Title="Трекер" Frozen="true" TextAlign="TextAlign.Center">
+            <Template Context="taskItem">
+                <RadzenButton Icon="add" 
+                              ButtonStyle="ButtonStyle.Primary" 
+                              Variant="Variant.Flat"
+                              Size="ButtonSize.Small" 
+                              Click="@(() => AddTimeOrSubtask(taskItem))"
+                              @onclick:stopPropagation="true"
+                              ToolTip="Добавить запись времени" />
+                <RadzenButton Icon="@(taskItem.IsTracking ? "stop" : "play_arrow")"
+                              ButtonStyle="@(taskItem.IsTracking ? ButtonStyle.Danger : ButtonStyle.Success)"
+                              Size="ButtonSize.Small" 
+                              Click="@(() => ToggleTracker(taskItem))"
+                              @onclick:stopPropagation="true"
+                              ToolTip="@(taskItem.IsTracking ? "Остановить" : "Запустить")"/>
+
+            </Template>
+        </RadzenDataGridColumn>
+    </Columns>
+
+    <Template Context="parentTask">
+        <RadzenDataGrid Data="@parentTask.DeltaTimesList" TItem="DeltaTimes" AllowPaging="false">
+            <Columns>
+                <RadzenDataGridColumn Property="@nameof(DeltaTimes.StartDate)" Title="Начало" Width="150px"/>
+                <RadzenDataGridColumn Property="@nameof(DeltaTimes.EndDate)" Title="Окончание" Width="150px"/>
+        
+                <RadzenDataGridColumn TItem="DeltaTimes" Context="delta" Filterable="false" Sortable="false" TextAlign="TextAlign.Right" Width="100px">
+                    <Template>
+                        <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Light" Variant="Variant.Flat" Size="ButtonSize.Medium" 
+                                      Click="@(args => EditDelta(delta))" @onclick:stopPropagation="true">
+                        </RadzenButton>
+                        <RadzenButton ButtonStyle="ButtonStyle.Danger" Icon="delete" Variant="Variant.Flat" Shade="Shade.Lighter" Size="ButtonSize.Medium" 
+                                      Click="@(args => DeleteDelta(delta))" @onclick:stopPropagation="true">
+                        </RadzenButton>
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+ 
+    </Template>
+
+</RadzenDataGrid>
+
+@code {
+}
+*@

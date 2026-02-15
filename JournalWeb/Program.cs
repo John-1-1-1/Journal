@@ -24,6 +24,8 @@ builder.Services.AddScoped<MyDialogService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<NoteService>();
 builder.Services.AddScoped<CategoryService>(); 
+builder.Services.AddScoped<DeltaTimesService>();
+builder.Services.AddScoped<EventService>(); 
 
 builder.Services.AddAuthentication(options => {
         options.DefaultScheme = IdentityConstants.ApplicationScheme;

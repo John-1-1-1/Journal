@@ -9,5 +9,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     
     public DbSet<Category> Categories { get; set; }
     public DbSet<TodoTask> Tasks { get; set; }
+    
+    public DbSet<DeltaTimes> DeltaTimes { get; set; }
     public DbSet<Note> Notes { get; set; }
+    public DbSet<Event> Event { get; set; }
 }

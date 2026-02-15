@@ -1,0 +1,194 @@
+@using JournalWeb.Components.Journal.Shared
+@using JournalWeb.Components.Services
+@using JournalWeb.Components.Shared
+@using JournalWeb.Data.Table
+@using Markdig
+
+@inject CategoryService CategoryService
+@inject EventService EventService
+@inject MyDialogService DialogService
+
+<Modal @ref="_modal">
+    <Title>
+        Добавить событие
+    </Title>
+
+    <Body>
+<RadzenTemplateForm TItem="Event" Data="@newEvent" Submit="@OnSubmit">
+    <RadzenStack Gap="1.5rem">
+        
+        <RadzenFieldset Text="Детали события">
+            <RadzenStack Gap="1.5rem">
+                
+                @* 1. Заголовок *@
+                <RadzenFormField Text="Заголовок события" Variant="Variant.Outlined" Style="width: 100%;">
+                    <ChildContent>
+                        <RadzenTextBox @bind-Value="@newEvent.Title" Name="Title" Style="width: 100%;" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenRequiredValidator Component="Title" Text="Заголовок обязателен" />
+                    </Helper>
+                </RadzenFormField>
+                <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem">
+                    @* 2. Дата и время начала *@
+                    <RadzenFormField Text="Начало" Variant="Variant.Outlined" Style="width: 100%; flex: 1;">
+                        <ChildContent>
+                            <RadzenDatePicker @bind-Value="@newEvent.Start" Name="Start" 
+                                              ShowTime="true" HourFormat="24" DateFormat="dd.MM.yyyy HH:mm"
+                                              Style="width: 100%; border: none; box-shadow: none;" />
+                        </ChildContent>
+                        <Helper>
+                            <RadzenRequiredValidator Component="Start" Text="Укажите время начала" />
+                        </Helper>
+                    </RadzenFormField>
+                
+                @* 3. Дата и время окончания *@
+                <RadzenFormField Text="Окончание" Variant="Variant.Outlined" Style="width: 100%; flex: 1;">
+                    <ChildContent>
+                        <RadzenDatePicker @bind-Value="@newEvent.End" Name="End" 
+                                          ShowTime="true" HourFormat="24" DateFormat="dd.MM.yyyy HH:mm"
+                                          Style="width: 100%; border: none; box-shadow: none;" />
+                    </ChildContent>
+                    <Helper>
+                        <RadzenRequiredValidator Component="End" Text="Укажите время окончания" />
+                        <RadzenCompareValidator Visible="@(newEvent.End < newEvent.Start)" 
+                                                Component="End" Value="@newEvent.Start" 
+                                                Operator="CompareOperator.GreaterThan" 
+                                                Text="Не может быть раньше начала" />
+                    </Helper>
+                </RadzenFormField>
+
+                    
+                </RadzenStack>
+                    @* 4. Категория с кнопкой добавления *@
+                <RadzenFormField Text="Категория" Variant="Variant.Outlined" Style="width: 100%;">
+                    <ChildContent>
+                        <RadzenDropDown @bind-Value="@newEvent.Category" 
+                                        Data="@categories" 
+                                        TextProperty="Name"
+                                        Name="CategoryDropDown" 
+                                        Style="width: 100%; border: none; box-shadow: none !important; outline: none !important;">
+                            <ValueTemplate Context="category">
+                                <div class="d-flex align-items-center">
+                                    <div style="width: 12px; height: 12px; border-radius: 50%; background-color: @category.Color; margin-right: 8px; border: 1px solid rgba(0,0,0,0.1);"></div>
+                                    <span>@category.Name</span>
+                                </div>
+                            </ValueTemplate>
+                            <Template Context="category">
+                                <div class="d-flex align-items-center">
+                                    <div style="width: 12px; height: 12px; border-radius: 50%; background-color: @category.Color; margin-right: 8px; border: 1px solid rgba(0,0,0,0.1);"></div>
+                                    <span>@category.Name</span>
+                                </div>
+                            </Template>
+                        </RadzenDropDown>
+                    </ChildContent>
+                    <End>
+                        <RadzenButton Icon="add" 
+                                      ButtonStyle="ButtonStyle.Secondary" 
+                                      Variant="Variant.Text" 
+                                      Size="ButtonSize.Medium" 
+                                      Click="@OpenAddCategoryDialog"
+                                      @onclick:stopPropagation="true" />
+                    </End>
+                    <Helper>
+                        <RadzenRequiredValidator Component="CategoryDropDown" Text="Выберите категорию" />
+                    </Helper>
+                </RadzenFormField>
+
+                
+               
+                
+            </RadzenStack>
+        </RadzenFieldset>
+
+        @* Кнопки *@
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" Gap="1rem" Class="rz-mt-4">
+            <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Отмена" Click="@OnCancel" />
+            @if (IsEdit) {
+                <RadzenButton ButtonStyle="ButtonStyle.Danger" Text="Удаление" Click="@OnDelete"/>
+            }
+            <RadzenButton ButtonType="ButtonType.Submit" Icon="save" Text="Сохранить" ButtonStyle="ButtonStyle.Primary" />
+        </RadzenStack>
+
+    </RadzenStack>
+</RadzenTemplateForm>
+</Body>
+</Modal>
+<AddCategoryModal UpdateParentForm="UpdateCategories" @ref="_addCategoryModal" UserId="@UserId" CategoryType="CategoryType.Event"></AddCategoryModal>
+
+
+@code {
+    public Event newEvent { get; set; } = new Event();
+    public List<Category> categories { get; set; } = new();
+    [Parameter] public string UserId { get; set; } = string.Empty;
+    [Parameter] public Action UpdateParentForm { get; set; }
+
+    bool IsEdit = false;
+    Modal _modal;
+    AddCategoryModal _addCategoryModal;
+
+    private static readonly MarkdownPipeline pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
+
+    public MarkupString MarkdownToHtml(string rawText)
+        => (MarkupString)Markdown.ToHtml(rawText ?? "", pipeline);
+
+    
+    protected override async void OnInitialized() {
+        base.OnInitialized();
+        categories = await CategoryService.GetCategoriesByUserAndTypeAsync(UserId, CategoryType.Event);
+
+    }
+
+    async Task OnSubmit(Event arg) {
+        arg.CreatorId = UserId;
+
+        if (arg.Category != null) {
+            arg.CategoryId = arg.Category.Id;
+            arg.Category = null;
+        }
+        
+        EventService.UpsertEventAsync(arg);
+        UpdateParentForm?.Invoke();
+        _modal.Close();
+    }
+    
+    public void Open(Event? eEvent = null) {
+
+        IsEdit = false;
+        newEvent = new Event();
+        if (eEvent != null) {
+            newEvent = eEvent;
+            IsEdit = true;
+        }
+        
+        _modal.Open();
+    }
+
+    async void UpdateCategories() {
+        categories = await CategoryService.GetCategoriesByUserAndTypeAsync(UserId, CategoryType.Event);
+        StateHasChanged();
+    }
+
+    private void OnCancel() {
+        _modal.Close();
+    }
+
+    private void OpenAddCategoryDialog() {
+        _addCategoryModal.Open();
+    }
+
+    private async void OnDelete() {
+
+        bool isConfirmed = await DialogService.ShowAsync("Удаление", @<p>Удалить эту задачу?</p>);
+
+        if (isConfirmed) {
+            newEvent.Active = false;
+        
+            EventService.UpsertEventAsync(newEvent);
+            UpdateParentForm?.Invoke();
+            _modal.Close();
+        }
+       
+    }
+
+}

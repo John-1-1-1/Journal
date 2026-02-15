@@ -1,16 +1,16 @@
  
  
-@*
+@using JournalWeb.Components.Journal.Events.Modal
 @using JournalWeb.Components.Services
 @using JournalWeb.Data
 @using JournalWeb.Data.Table
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore 
-@inject IDbContextFactory<ApplicationDbContext> DbFactory
+
+@inject EventService EventService 
 
 @rendermode InteractiveServer
-@inject IUserService UserService
-@inject TaskService TaskService
+
 @attribute [Authorize]
  
 
@@ -20,54 +20,75 @@
     }
 .rz-event-content{
     max-width: 400px;
-}
-    /* Ограничение высоты ячейки времени */
+} 
     .rz-slot-hour {
         height: 40px !important;
     }
+    
 </style>
+
+
+<RadzenButton Icon="add" 
+              ButtonStyle="ButtonStyle.Danger" 
+              Variant="Variant.Text" 
+              Size="ButtonSize.Small"  
+              Click="OpenAddForm"/>
+
+
 <div style="border: 1px solid #e6e6e6; overflow: hidden; height: calc(100vh - 140px);">
-    <div class="rz-p-2 d-flex gap-2" style="background-color: #f6f7f9; border-bottom: 1px solid #e6e6e6;">
-        <RadzenButton Icon="add_circle_outline" Text="Категория"  
-                      ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" />
-        
-        <RadzenButton Icon="add_circle_outline" Text="Задача"  
-                      ButtonStyle="ButtonStyle.Success" Size="ButtonSize.Small" />
-    </div>
+     
 
     <RadzenScheduler @bind-Date="@date"
-                     Data="@_dailyTasks"
-                     TItem="TodoTask"
+                     Data="@_events"
+                     TItem="Event"
+                     TodayText="Сегодня"
                      StartProperty="Start"
                      EndProperty="End"
                      TextProperty="Title"
                      Style="height: 100%; min-height: 400px; max-height: 1300px;"
                      AppointmentSelect=@OnAppointmentSelect
                      AppointmentRender=@OnAppointmentRender>
-        <RadzenDayView StartTime="@TimeSpan.Zero" EndTime="@TimeSpan.FromHours(24)" TimeFormat="HH:mm" />
-        <RadzenWeekView StartTime="@TimeSpan.Zero" EndTime="@TimeSpan.FromHours(24)" TimeFormat="HH:mm" />
-        <RadzenMonthView />
+        <RadzenDayView Text="День" StartTime="@TimeSpan.Zero" EndTime="@TimeSpan.FromHours(24)" TimeFormat="HH:mm" />
+        <RadzenWeekView Text="Неделя" StartTime="@TimeSpan.Zero" EndTime="@TimeSpan.FromHours(24)" TimeFormat="HH:mm" />
+        <RadzenMonthView Text="Месяц" />
     </RadzenScheduler>
 </div>
  
+<AddEventModal @ref="_addEventModal" UserId="@UserId" UpdateParentForm="UpdateParentForm"></AddEventModal>
 
 @code {
  
     DateTime date = DateTime.Today;
+    AddEventModal _addEventModal;
+    
+    [Parameter] public string UserId { get; set; } = string.Empty;
 
-    IList<TodoTask> _dailyTasks = new List<TodoTask>();
-    
-    
-    
-    private void OnAppointmentRender(SchedulerAppointmentRenderEventArgs<TodoTask> obj) {
-        obj.Attributes["style"] = "background: " + obj.Data?.Category.Color;
+    IList<Event> _events = new List<Event>();
+
+    protected override async void OnInitialized() {
+        base.OnInitialized();
+
+        _events = await EventService.GetEventByUser(UserId);
     }
 
-    
-    void OnAppointmentSelect(SchedulerAppointmentSelectEventArgs<TodoTask> args) {
-        /*currentTask = args.Data;
-        isEditing = true;
-        _addTaskModal.Open();*/
+    private void OnAppointmentRender(SchedulerAppointmentRenderEventArgs<Event> obj) {
+        if (obj.Data?.Category != null) {
+            obj.Attributes["style"] = "background: " + obj.Data?.Category.Color;
+        }
     }
-    
-} *@
+
+
+    void OnAppointmentSelect(SchedulerAppointmentSelectEventArgs<Event> args) {
+        _addEventModal.Open(args.Data);
+    }
+
+    private void OpenAddForm(MouseEventArgs obj) {
+        _addEventModal.Open();
+    }
+
+    private async void UpdateParentForm() {
+        _events = await EventService.GetEventByUser(UserId);
+        StateHasChanged();
+    }
+
+} 
