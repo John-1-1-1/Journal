@@ -23,22 +23,16 @@
                     var style = GetBadgeStyle(task.DueDate);
                 }
                 <RadzenBadge BadgeStyle="@style" Text="@timeText" IsPill="true" 
-                             Style="font-size: 10px; padding: 2px 8px; font-weight: bold;" />
+                             Style="font-size: 10px; padding: 2px 8px; margin: 0 20px 0 0 ; font-weight: bold; " />
             
-                <div style="display: flex; align-items: center; gap: 4px;"> 
-                    <RadzenButton Icon="edit" 
-                                  ButtonStyle="ButtonStyle.Light" 
-                                  Variant="Variant.Text" 
-                                  Size="ButtonSize.Small"  
-                                  Click="() => editTask(task)"
-                                  Style="color: black !important; width: 28px; height: 28px; padding: 0;" />
- 
-                    <RadzenButton Icon="delete" 
-                                  ButtonStyle="ButtonStyle.Danger" 
-                                  Variant="Variant.Text" 
-                                  Size="ButtonSize.Small"  
-                                  Click="() => deleteTask(task)"
-                                  Style="width: 28px; height: 28px; padding: 0; --rz-button-text-color: var(--rz-danger);" />
+                @* Тот самый элемент меню *@
+                <div style="position: absolute; top: -20px; right: -48px;">
+                    <RadzenMenu Style="background: transparent; " Class="black-icon-menu" Responsive="false">
+                        <RadzenMenuItem Icon="more_vert" Style="padding: 0;  ">
+                            <RadzenMenuItem Text="Редактировать" Icon="edit" Click="@(() => editTask(task))" />
+                            <RadzenMenuItem Text="Удалить" Icon="delete" Click="@(() => deleteTask(task))" />
+                        </RadzenMenuItem>
+                    </RadzenMenu>
                 </div>
                 </div>
  

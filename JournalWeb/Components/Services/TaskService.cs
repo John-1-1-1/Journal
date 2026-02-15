@@ -26,6 +26,13 @@ public class TaskService(IDbContextFactory<ApplicationDbContext> contextFactory)
         context.Tasks.Update(taskModel);
         context.SaveChanges();
     }
+    
+    public void DeleteTask(TodoTask taskModel) {
+        var context = contextFactory.CreateDbContext();
+        taskModel.Active = false;
+        context.Tasks.Update(taskModel);
+        context.SaveChanges();
+    }
 
     public void ToggleTracker(TodoTask taskModel, string userId) {
         var context = contextFactory.CreateDbContext();

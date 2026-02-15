@@ -16,10 +16,10 @@
               Size="ButtonSize.Small"  
               Click="OpenAddForm"/>
 
-<RadzenRow Gap="1rem" Style="overflow-x: auto; flex-wrap: nowrap; padding: 1rem; min-height: 80vh;">
+<RadzenRow Gap="1rem" Style="width: 100%; overflow-x: auto; flex-wrap: nowrap; padding: 1rem; min-height: 80vh;">
     
     @* Колонка 1: Просрочено *@
-    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px;">
+    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px; max-width: 400px;">
         <div class="column-header overdue">
             <RadzenIcon Icon="warning" />
             <RadzenText TextStyle="TextStyle.H6">Просрочено (@Overdue.Count())</RadzenText>
@@ -28,7 +28,7 @@
     </RadzenColumn>
 
     @* Колонка 2: Сегодня *@
-    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px;">
+    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px; max-width: 400px;">
         <div class="column-header today">
             <RadzenIcon Icon="event_available" />
             <RadzenText TextStyle="TextStyle.H6">Сегодня</RadzenText>
@@ -37,7 +37,7 @@
     </RadzenColumn>
 
     @* Колонка 3: Эта неделя *@
-    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px;">
+    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px; max-width: 400px;">
         <div class="column-header week">
             <RadzenIcon Icon="calendar_view_week" />
             <RadzenText TextStyle="TextStyle.H6">Эта неделя</RadzenText>
@@ -46,7 +46,7 @@
     </RadzenColumn>
 
     @* Колонка 4: Следующая неделя *@
-    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px;">
+    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px; max-width: 400px;">
         <div class="column-header next-week">
             <RadzenIcon Icon="next_plan" />
             <RadzenText TextStyle="TextStyle.H6">След. неделя</RadzenText>
@@ -55,7 +55,7 @@
     </RadzenColumn>
 
     @* Колонка 5: Позже *@
-    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px;">
+    <RadzenColumn Size="12" SizeMD="2" Style="min-width: 300px; max-width: 400px;">
         <div class="column-header month">
             <RadzenIcon Icon="calendar_month" />
             <RadzenText TextStyle="TextStyle.H6">В этом месяце</RadzenText>

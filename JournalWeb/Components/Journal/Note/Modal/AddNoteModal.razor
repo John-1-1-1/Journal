@@ -1,0 +1,187 @@
+@using JournalWeb.Components.Journal.Shared
+@using JournalWeb.Components.Services
+@using JournalWeb.Components.Shared
+@using JournalWeb.Data.Table
+@using Markdig
+@using Microsoft.AspNetCore.SignalR.Protocol
+
+@inject CategoryService CategoryService
+@inject NoteService NoteService 
+
+@rendermode InteractiveServer
+
+
+<Modal @ref="_modal">
+    <Title>
+        Добавить задачу
+    </Title>
+
+    <Body>
+    <RadzenTemplateForm TItem="Note" Data="@newNote" Submit="@HandleSubmit">
+        <RadzenStack Gap="1.5rem">
+            @* Заголовок *@
+            <RadzenFormField Text="Заголовок заметки" Variant="Variant.Outlined" Style="flex: 1;">
+                <RadzenTextBox @bind-Value="@newNote.Title" Name="Title" Style="width: 100%;" />
+                <RadzenRequiredValidator Component="Title" Text="Заголовок обязателен" />
+            </RadzenFormField>
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem" AlignItems="AlignItems.Start">
+                @* Дата *@
+                <RadzenFormField Text="Дата" Variant="Variant.Outlined" Style="flex: 1;">
+                    <RadzenDatePicker @bind-Value="@newNote.Date" 
+                                      DateFormat="dd.MM.yyyy" 
+                                      Style="width: 100%;" />
+                </RadzenFormField>
+
+                @* Категория - это станет нашим Badge *@
+                <RadzenFormField Text="Категория" Variant="Variant.Outlined" Style="flex: 2;">
+                    <ChildContent>
+                        @* Основной контент поля *@
+                        <RadzenDropDown @bind-Value="@newNote.Category" 
+                                        Data="@Categories" 
+                                        TextProperty="Name"
+                                        Name="CategoryDropDown" 
+                                        Style="width: 100%; border: none; box-shadow: none !important; outline: none !important;">
+    
+                            @* То, что отображается в закрытом дропдауне (выбранное значение) *@
+                            <ValueTemplate Context="category">
+                                <div class="d-flex align-items-center">
+                                    <div style="width: 12px; height: 12px; border-radius: 50%; background-color: @category.Color; margin-right: 8px; border: 1px solid rgba(0,0,0,0.1);"></div>
+                                    <span>@category.Name</span>
+                                </div>
+                            </ValueTemplate>
+
+                            @* То, что отображается в самом списке при выборе *@
+                            <Template Context="category">
+                                <div class="d-flex align-items-center">
+                                    <div style="width: 12px; height: 12px; border-radius: 50%; background-color: @category.Color; margin-right: 8px; border: 1px solid rgba(0,0,0,0.1);"></div>
+                                    <span>@category.Name</span>
+                                </div>
+                            </Template>
+                        </RadzenDropDown>
+                    </ChildContent>
+                    <End>
+                        @* Кнопка, которая приклеится к правому краю внутри рамки *@
+                        <RadzenButton Icon="add" 
+                                      ButtonStyle="ButtonStyle.Secondary" 
+                                      Variant="Variant.Flat" 
+                                      Size="ButtonSize.Small" 
+                                      Click="@OpenAddCategoryDialog"
+                                      @onclick:stopPropagation="true" />
+                    </End>
+                    <Helper>
+                        @* Валидатор выносим в Helper, чтобы он не прыгал *@
+                        <RadzenRequiredValidator Component="CategoryDropDown" Text="Выберите категорию" />
+                    </Helper>
+                </RadzenFormField>
+                
+                
+            </RadzenStack>
+
+            @* Текст заметки с предпросмотром *@
+            <RadzenTabs RenderMode="TabRenderMode.Client">
+                <Tabs>
+                    <RadzenTabsItem Text="Редактор" Icon="edit">
+                        <RadzenFormField Text="Содержание (Markdown)" Variant="Variant.Outlined" Style="width: 100%;">
+                            <RadzenTextArea @bind-Value="@newNote.Content"
+                                            Placeholder="Начните писать..."
+                                            Rows="10" 
+                                            Style="width: 100%; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;" />
+                        </RadzenFormField>
+                    </RadzenTabsItem>
+
+                    <RadzenTabsItem Text="Предпросмотр" Icon="visibility">
+                        @* Здесь эмулируем вид будущей карточки *@
+                        <div style="padding: 1rem; border: 1px solid var(--rz-grid-cell-border); border-radius: 8px; background: var(--rz-base-background-color); min-height: 235px;">
+                            <div style="float: right; margin-left: 10px; margin-top: -5px;">
+                                <RadzenBadge Text="@((newNote?.Category == null) ? "Без категории" : newNote.Category.Name)" BadgeStyle="BadgeStyle.Info" IsPill="true" />
+                            </div>
+                            <RadzenText TextStyle="TextStyle.Subtitle1"><b>@newNote.Title</b></RadzenText>
+                            <hr class="rz-my-2" />
+                            <div class="markdown-preview">
+                                @((MarkupString)MarkdownToHtml(newNote.Content))
+                            </div>
+                        </div>
+                    </RadzenTabsItem>
+                </Tabs>
+            </RadzenTabs>
+
+            <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" Gap="1rem">
+                <RadzenButton ButtonStyle="ButtonStyle.Light" Text="Отмена" Click="@(() => Close())" />
+                <RadzenButton ButtonType="ButtonType.Submit" Text="Сохранить заметку" Icon="save" ButtonStyle="ButtonStyle.Primary" />
+            </RadzenStack>
+
+        </RadzenStack>
+    </RadzenTemplateForm>
+    </Body>
+</Modal>
+
+
+<AddCategoryModal UpdateParentForm="UpdateCategories" @ref="_addCategoryModal" UserId="@UserId" CategoryType="CategoryType.Note"></AddCategoryModal>
+
+@code {
+    
+    
+    private Modal _modal;
+
+    AddCategoryModal _addCategoryModal;
+    
+    [Parameter] public Action? UpdateParentForm { get; set; }
+    
+    // Объект для новой заметки
+    Note newNote = new();
+
+    List<Category> Categories = new();
+    
+    [Parameter] public string UserId { get; set; } = String.Empty;
+    
+    protected override async void OnInitialized() {
+        base.OnInitialized();
+        Categories = await CategoryService.GetCategoriesByUserAndTypeAsync(UserId, CategoryType.Note);
+    }
+
+
+    public async void UpdateCategories() {
+        Categories = await CategoryService.GetCategoriesByUserAndTypeAsync(UserId, CategoryType.Note);
+        StateHasChanged();
+    }
+
+    // Метод сохранения
+    void HandleSubmit() {
+
+        newNote.CreatorId = UserId;
+        if (newNote.Category != null) {
+            newNote.CategoryId = newNote.Category.Id;
+            newNote.Category = null;
+        }
+
+        NoteService.UpsertNoteAsync(newNote);
+        UpdateParentForm?.Invoke();
+        _modal.Close();
+        StateHasChanged();
+        newNote = new Note { Date = DateTime.Now };
+    }
+
+    private static readonly MarkdownPipeline pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
+
+    public MarkupString MarkdownToHtml(string rawText)
+        => (MarkupString)Markdown.ToHtml(rawText ?? "", pipeline);
+
+    public void Open(Note? note = null) {
+
+        newNote = new Note();
+        if (note != null) {
+            newNote = note;
+        }
+        
+        _modal.Open();
+    }
+
+    private void Close() {
+        _modal.Close();
+    }
+
+    private void OpenAddCategoryDialog(MouseEventArgs obj) {
+        _addCategoryModal.Open();
+    }
+
+}

@@ -1,0 +1,145 @@
+@using JournalWeb.Components.Journal.Note.Modal 
+@using JournalWeb.Components.Services
+@using JournalWeb.Data.Table
+
+@inject NoteService NoteService
+@inject MyDialogService DialogService
+
+@rendermode InteractiveServer
+
+<AddNoteModal @ref="_addNoteModal" UserId="@UserId" UpdateParentForm="UpdateParentForm"></AddNoteModal>
+
+<RadzenButton Icon="add" 
+              ButtonStyle="ButtonStyle.Danger" 
+              Variant="Variant.Text" 
+              Size="ButtonSize.Small"  
+              Click="OpenAddForm"/>
+
+<style>
+    .notes-container {
+        column-count: 1;
+        column-gap: 1.5rem;
+        width: 100%;
+    }
+
+    /* Адаптивность: меняем количество колонок от ширины экрана */
+    @@media (min-width: 768px) { .notes-container { column-count: 2; } }
+    @@media (min-width: 1200px) { .notes-container { column-count: 3; } }
+    @@media (min-width: 1600px) { .notes-container { column-count: 4; } }
+
+    .note-item {
+        display: inline-block; /* Важно: предотвращает разрыв карточки между колонками */
+        width: 100%;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Разрешаем карточкам и колонкам выпускать меню за свои пределы */
+    .note-item, .notes-container {
+        overflow: visible !important;
+    }
+ 
+
+    /* Убираем лишние стрелочки и фоны у иконки три точки */
+    .rz-menu-item-content > i.rzi-chevron-right {
+        display: none !important;
+    }
+
+    /* Находим иконку внутри нашего меню и красим её */
+    .black-icon-menu .rz-navigation-item-icon {
+        color: #000000 !important;
+    }
+
+    /* Убираем серый налет при наведении на иконку-три-точки */
+    .black-icon-menu .rz-navigation-item-link:hover .rz-navigation-item-icon {
+        color: #000000 !important;
+    }
+
+ 
+    
+</style>
+
+<RadzenText TextStyle="TextStyle.H3" TagName="TagName.H1" Class="rz-mb-6">
+    Мои заметки
+</RadzenText>
+
+<div class="notes-container">
+    @foreach (var note in Notes)
+    {
+        <div class="note-item">
+            <RadzenCard Variant="Variant.Flat" Class="rz-shadow-3 rz-border-radius-2" Style="position: relative; overflow: visible;">
+        
+                @* Тот самый элемент меню *@
+                <div style="position: absolute; top: 8px; right: -30px;">
+                    <RadzenMenu Style="background: transparent; " Class="black-icon-menu" Responsive="false">
+                        <RadzenMenuItem Icon="more_vert" Style="padding: 0;  ">
+                            <RadzenMenuItem Text="Редактировать" Icon="edit" Click="@(() => OnEdit(note))" />
+                            <RadzenMenuItem Text="Удалить" Icon="delete" Click="@(() => OnDelete(note))" />
+                        </RadzenMenuItem>
+                    </RadzenMenu>
+                </div>
+
+                <div style="padding-right: 30px;">
+                    <div style="float: right; margin-left: 12px; margin-bottom: 2px;">
+                        @if (note?.Category != null) {
+                            <RadzenBadge Text="@note.Category.Name" IsPill="true"
+                                         Style="@($"background-color: {note.Category.Color}; color: white;")"/>
+                        } 
+                    </div>
+
+                    <RadzenText TextStyle="TextStyle.Subtitle1" Class="rz-color-primary rz-m-0">
+                        <b>@note?.Title</b>
+                    </RadzenText>
+            
+                    <RadzenText TextStyle="TextStyle.Body2" Class="rz-mt-2">
+                        @note?.Content
+                    </RadzenText>
+                </div>
+
+                <RadzenText TextStyle="TextStyle.Caption" Class="rz-mt-4 rz-display-block">
+                    @note?.Date.ToShortDateString()
+                </RadzenText>
+            </RadzenCard>
+        </div>
+    }
+</div>
+
+@code {
+     
+
+    [Parameter] public string? UserId { get; set; } = string.Empty;
+    AddNoteModal _addNoteModal;
+
+    List<Note> Notes = new List<Note>();
+
+    protected override async void OnInitialized() {
+        base.OnInitialized();
+        Notes = await NoteService.GetNoteByUser(UserId);
+    }
+
+    private void OpenAddForm() {
+        _addNoteModal.Open();
+        StateHasChanged();
+    }
+
+    private void OnEdit(Note? note) {
+        _addNoteModal.Open(note);
+    }
+
+    private async void OnDelete(Note? note) {
+        bool isConfirmed = await DialogService.ShowAsync("Удаление", @<p>Удалить эту задачу?</p>);
+
+        if (isConfirmed) {
+            NoteService.DeleteNoteAsync(note);
+            Notes = await NoteService.GetNoteByUser(UserId);
+        }
+        
+        StateHasChanged(); 
+    }
+
+    private async void UpdateParentForm() {
+        Notes = await NoteService.GetNoteByUser(UserId);
+        
+        StateHasChanged(); 
+    }
+
+}

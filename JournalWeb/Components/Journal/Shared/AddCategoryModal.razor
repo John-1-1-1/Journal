@@ -1,0 +1,149 @@
+@using JournalWeb.Components.Services
+@using JournalWeb.Components.Shared
+@using JournalWeb.Data.Table
+
+@inject CategoryService CategoryService 
+
+<Modal @ref="_modal">
+<Title> 
+    <span>Категории</span> 
+</Title>
+<Body>
+  
+
+<div class="rz-p-4">
+    <RadzenDataGrid @ref="_grid" Data="@_categoriesList" TItem="Category" AllowPaging="true" PageSize="5"
+                    EmptyText="Записей пока нет"
+                    Class="rz-shadow-1 rz-border-radius-2 mb-4">
+        <HeaderTemplate>
+            <RadzenText TextStyle="TextStyle.H6" TagName="TagName.H3" Class="rz-m-0">
+                Список категорий
+            </RadzenText>
+        </HeaderTemplate>
+        <Columns>
+            <RadzenDataGridColumn TItem="Category" Property="Name" Title="Наименование"/>
+            <RadzenDataGridColumn TItem="Category" Property="Color" Title="Цвет" Width="100px" TextAlign="TextAlign.Center">
+                <Template Context="category">
+                    <div style="width: 24px; height: 24px; border-radius: 4px; background-color: @category.Color; border: 1px solid #ddd; margin: 0 auto;"></div>
+                </Template>
+            </RadzenDataGridColumn>
+
+            <RadzenDataGridColumn TItem="Category" Title="Действия" Width="100px" Sortable="false" Filterable="false">
+                <Template Context="category">
+                    <div class="d-flex gap-2 justify-content-center">
+                        @* Кнопка редактирования *@
+                        <RadzenButton Icon="edit" 
+                                      ButtonStyle="ButtonStyle.Light" 
+                                      Variant="Variant.Flat" 
+                                      Size="ButtonSize.Medium" 
+                                      Click="@(args => OnEdit(category))" 
+                                      @onclick:stopPropagation="true"
+                                      ToolTip="Редактировать" />
+
+                        @* Кнопка удаления *@
+                        <RadzenButton Icon="delete" 
+                                      ButtonStyle="ButtonStyle.Danger" 
+                                      Variant="Variant.Flat" 
+                                      Size="ButtonSize.Medium" 
+                                      Click="@(args => OnDelete(category))" 
+                                      @onclick:stopPropagation="true"
+                                      ToolTip="Удалить" />
+                    </div>
+                </Template>
+            </RadzenDataGridColumn>
+
+
+        </Columns>
+    </RadzenDataGrid>
+
+    <RadzenTemplateForm TItem="Category" Data="@_category" Submit="@HandleValidSubmit">
+        <RadzenFieldset Text="Управление категорией">
+            <div class="row">
+                <div class="col-md-8 rz-p-2">
+                    <RadzenLabel Text="Наименование" Component="Name" Style="display: block"/>
+                    <RadzenTextBox Name="Name" @bind-Value="_category.Name" Class="w-100" Placeholder="Введите название..."/>
+                    <RadzenRequiredValidator Component="Name" Text="Название обязательно" Popup="false"/>
+                </div>
+
+                <div class="col-md-4 rz-p-2">
+                    <RadzenLabel Text="Цвет" Component="ColorPicker" Style="display: block"/>
+                    <RadzenColorPicker Name="ColorPicker" @bind-Value="@_category.Color"
+                                       ShowButton="true" Class="w-100"/>
+                </div>
+            </div>
+
+            <div class="row rz-mt-4">
+                <div class="col-12 d-flex justify-content-end rz-gap-2 justify-content-between">
+                    <RadzenButton Text="Очистить" ButtonStyle="ButtonStyle.Light"
+                                  Icon="restart_alt" Click="@CleanForm"/>
+                    <RadzenButton ButtonType="ButtonType.Submit" Text="Сохранить"
+                                  ButtonStyle="ButtonStyle.Primary" Icon="save"/>
+                </div>
+            </div>
+        </RadzenFieldset>
+    </RadzenTemplateForm>
+</div>
+</Body> 
+</Modal>
+
+
+@code {
+
+    [Parameter] public CategoryType CategoryType { get; set; }
+    [Parameter] public Action? UpdateParentForm { get; set; }
+ 
+    private Modal _modal;
+    private RadzenDataGrid<Category> _grid;  
+    
+    private Category _category = new Category();
+    [Parameter] public string UserId { get; set; }
+    private ICollection<Category> _categoriesList;
+
+    protected override async void OnInitialized() {
+        base.OnInitialized(); 
+        
+        _categoriesList = await CategoryService.GetCategoriesByUserAndTypeAsync(UserId, CategoryType);
+    }
+ 
+    public void Open() {
+        _category = new Category(); 
+        
+        _modal?.Open(); 
+        StateHasChanged();
+    }
+    
+    private void Cancel() {
+        _modal?.Close();
+        StateHasChanged();
+    }
+
+    private void CleanForm() {
+        _category = new Category();
+        StateHasChanged();
+    }
+
+    private async Task HandleValidSubmit() {
+        _category.CreatorId = UserId;
+        
+        await CategoryService.UpsertCategoryAsync(_category, CategoryType);
+        
+        _category = new Category(); 
+        _categoriesList = await CategoryService.GetCategoriesByUserAndTypeAsync(UserId, CategoryType);
+        UpdateParentForm?.Invoke();
+        StateHasChanged();
+    }
+
+    private void OnEdit(Category category) {
+        _category = category;
+        UpdateParentForm?.Invoke();
+        StateHasChanged();
+    }
+
+    private async void OnDelete(Category category) {
+        await CategoryService.DeleteCategoryAsync(category);
+        _categoriesList = await CategoryService.GetCategoriesByUserAndTypeAsync(UserId, CategoryType);
+        UpdateParentForm?.Invoke();
+        StateHasChanged();
+    }
+
+}

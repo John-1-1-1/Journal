@@ -22,6 +22,7 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddRadzenComponents();
 builder.Services.AddScoped<MyDialogService>();
 builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<NoteService>();
 builder.Services.AddScoped<CategoryService>(); 
 
 builder.Services.AddAuthentication(options => {

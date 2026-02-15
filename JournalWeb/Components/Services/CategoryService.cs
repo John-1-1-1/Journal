@@ -12,15 +12,18 @@ public class CategoryService {
         _dbFactory = dbFactory;
     }
 
-    public async Task<List<Category>> GetCategoriesByUserAsync(string userId) {
+    public async Task<List<Category>> GetCategoriesByUserAndTypeAsync(string userId, CategoryType categoryType) {
         using var context = await _dbFactory.CreateDbContextAsync();
         return await context.Categories
-            .Where(t => t.CreatorId == userId)
+            .Where(t => t.CreatorId == userId && t.Type == categoryType && t.Active)
             .OrderBy(t => t.Name)
             .ToListAsync();
     }
 
-    public async Task UpsertCategoryAsync(Category category) {
+    public async Task UpsertCategoryAsync(Category category, CategoryType categoryType) {
+        
+        category.Type = categoryType;
+        
         using var context = await _dbFactory.CreateDbContextAsync();
         if (category.Id == 0) {
             context.Categories.Add(category);
@@ -36,8 +39,16 @@ public class CategoryService {
         using var context = await _dbFactory.CreateDbContextAsync();
         var category = await context.Categories.FindAsync(categoryId);
         if (category != null) {
-            context.Categories.Remove(category);
+            category.Active = false;
+            context.Categories.Update(category);
             await context.SaveChangesAsync();
         }
+    }
+    
+    public async Task DeleteCategoryAsync(Category category) {
+        using var context = await _dbFactory.CreateDbContextAsync(); 
+        category.Active = false;
+        context.Categories.Update(category);
+        await context.SaveChangesAsync();
     }
 }
