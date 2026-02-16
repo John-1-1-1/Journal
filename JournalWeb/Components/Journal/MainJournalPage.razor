@@ -3,6 +3,7 @@
 @using JournalWeb.Components.Journal.Note
 @using JournalWeb.Components.Journal.Shared
 @using JournalWeb.Components.Journal.Tasks
+@using JournalWeb.Components.Journal.TimeTracker
 @using JournalWeb.Components.Services
 @using Microsoft.AspNetCore.Authorization 
 @inject IUserService UserService
@@ -59,7 +60,7 @@
         <NotePage UserId="@UserId"></NotePage>
     </div> 
     <div class="tab-pane fade" id="time-tracker-tab" role="tabpanel" aria-labelledby="time-tracker-tab">
-        4
+        <TimeTrackerPage UserId="@UserId"></TimeTrackerPage>
     </div>
 
     <div class="tab-pane fade" id="reminders-tab" role="tabpanel" aria-labelledby="reminders-tab">

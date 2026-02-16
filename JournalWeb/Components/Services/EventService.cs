@@ -16,6 +16,7 @@ public class EventService {
         return await context.Event
             .Where(t => t.CreatorId == userId && t.Active)
             .Include(t => t.Category)
+            .Include(t => t.DeltaTimesList)
             .ToListAsync();
     }
 
@@ -46,5 +47,26 @@ public class EventService {
         eEvent.Active = false;
         context.Event.Update(eEvent);
         await context.SaveChangesAsync();
+    }
+
+    public async void ToggleTracker(Event eventItem, string UserId) {
+        using var context = await _dbFactory.CreateDbContextAsync();
+        
+        eventItem.IsTracking = !eventItem.IsTracking;
+
+        if (eventItem.IsTracking) {
+            eventItem.DeltaTimesList.Add(new DeltaTimes() {
+                StartDate = DateTime.Now,
+                CreatorId = UserId,
+            });
+        }else {
+            foreach (var deltaTimes in eventItem.DeltaTimesList) {
+                deltaTimes.EndDate = DateTime.Now;
+            }
+            context.DeltaTimes.UpdateRange(eventItem.DeltaTimesList);
+        }
+        context.Event.Update(eventItem);
+        await context.SaveChangesAsync();
+        
     }
 }

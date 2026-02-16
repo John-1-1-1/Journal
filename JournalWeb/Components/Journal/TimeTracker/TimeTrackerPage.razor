@@ -1,47 +1,46 @@
-
-@*
-@using JournalWeb.Components.Journal.Shared
+@using JournalWeb.Components.Journal.TimeTracker.Modal
 @using JournalWeb.Components.Services
 @using JournalWeb.Data.Table
 @using Microsoft.AspNetCore.Authorization
 
+@inject EventService EventService
 @inject DeltaTimesService DeltaTimesService
+@inject MyDialogService DialogService
 
 @rendermode InteractiveServer
 @attribute [Authorize]
 
-
+<AddDeltaTimeModal @ref="_addDeltaTimeModal" UserId="@UserId" UpdateParentForm="UpdateParentForm"></AddDeltaTimeModal>
 
 <RadzenDataGrid
     GridLines="DataGridGridLines.Vertical"
-    Data="@_tasks"
-    TItem="TaskModel"
-    AllowColumnResize="true"
-    ColumnResized=@OnColumnResized>
+    Data="@_events"
+    TItem="Event"
+    AllowColumnResize="true">
     
     <Columns>
-        <RadzenDataGridColumn Property="@nameof(TaskModel.Id)"
+        <RadzenDataGridColumn Property="@nameof(Event.Id)"
                               Filterable="false"
                               Title="ID"
                               Width="80px"
                               TextAlign="TextAlign.Center"/>
-        <RadzenDataGridColumn Property="@nameof(TaskModel.Title)" Title="Наименование"/>
-        <RadzenDataGridColumn Property="@nameof(TaskModel.Start)" Width="200px" Title="Затраченное время"/>
+        <RadzenDataGridColumn Property="@nameof(Event.Title)" Title="Наименование"/>
+        <RadzenDataGridColumn Property="@nameof(Event.Start)" Width="200px" Title="Затраченное время"/>
         <RadzenDataGridColumn Width="100px" Title="Трекер" Frozen="true" TextAlign="TextAlign.Center">
-            <Template Context="taskItem">
+            <Template Context="eventItem">
                 <RadzenButton Icon="add" 
                               ButtonStyle="ButtonStyle.Primary" 
                               Variant="Variant.Flat"
                               Size="ButtonSize.Small" 
-                              Click="@(() => AddTimeOrSubtask(taskItem))"
+                              Click="@(() => AddTimeOrSubtask(eventItem))"
                               @onclick:stopPropagation="true"
-                              ToolTip="Добавить запись времени" />
-                <RadzenButton Icon="@(taskItem.IsTracking ? "stop" : "play_arrow")"
-                              ButtonStyle="@(taskItem.IsTracking ? ButtonStyle.Danger : ButtonStyle.Success)"
+                              ToolTip="Добавить запись времени"></RadzenButton>
+                <RadzenButton Icon="@(eventItem.IsTracking ? "stop" : "play_arrow")"
+                              ButtonStyle="@(eventItem.IsTracking ? ButtonStyle.Danger : ButtonStyle.Success)"
                               Size="ButtonSize.Small" 
-                              Click="@(() => ToggleTracker(taskItem))"
+                              Click="@(() => ToggleTracker(eventItem))"
                               @onclick:stopPropagation="true"
-                              ToolTip="@(taskItem.IsTracking ? "Остановить" : "Запустить")"/>
+                              ToolTip="@(eventItem.IsTracking ? "Остановить" : "Запустить")"/>
 
             </Template>
         </RadzenDataGridColumn>
@@ -71,5 +70,45 @@
 </RadzenDataGrid>
 
 @code {
+
+    [Parameter] public string UserId { get; set; }
+
+    AddDeltaTimeModal _addDeltaTimeModal;
+    
+    private List<Event> _events = new List<Event>();
+
+    protected override async void OnInitialized() {
+        base.OnInitialized();
+        _events = await EventService.GetEventByUser(UserId);
+    }
+
+
+    private Task AddTimeOrSubtask(Event eventItem) {
+        throw new NotImplementedException();
+    }
+
+    private void ToggleTracker(Event eventItem) {
+        EventService.ToggleTracker(eventItem, UserId);
+        StateHasChanged();
+    }
+
+    private void EditDelta(DeltaTimes delta) {
+        _addDeltaTimeModal.Open(null, delta);
+    }
+
+    private async void DeleteDelta(DeltaTimes delta) {
+        
+        bool isConfirmed = await DialogService.ShowAsync("Удаление", @<p>Удалить эту задачу?</p>);
+
+        if (isConfirmed) {
+            await DeltaTimesService.DeleteNoteAsync(delta);
+        }
+       StateHasChanged();
+    }
+
+    private async void UpdateParentForm() {
+        _events = await EventService.GetEventByUser(UserId);
+        StateHasChanged();
+    }
+
 }
-*@

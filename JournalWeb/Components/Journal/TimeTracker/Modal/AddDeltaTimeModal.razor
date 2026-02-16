@@ -1,0 +1,92 @@
+@using JournalWeb.Components.Services
+@using JournalWeb.Components.Shared
+@using JournalWeb.Data.Table
+
+@inject DeltaTimesService DeltaTimesService
+
+@rendermode InteractiveServer
+
+<Modal @ref="_modal">
+    <Title>
+        Добавить задачу
+    </Title>
+
+    <Body>
+    <RadzenTemplateForm TItem="DeltaTimes" Data="@_newDeltaTimes" Submit="@HandleSubmit">
+        <RadzenStack Gap="1.5rem"/>
+        @* Заголовок *@
+        <RadzenFormField Text="Описание" Variant="Variant.Outlined" Style="flex: 1;">
+            <RadzenTextBox @bind-Value="@_newDeltaTimes.Description" Name="Title" Style="width: 100%;"/>
+            <RadzenRequiredValidator Component="Title" Text="Описание"/>
+        </RadzenFormField>
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="1rem">
+            @* 2. Дата и время начала *@
+            <RadzenFormField Text="Начало" Variant="Variant.Outlined" Style="width: 100%; flex: 1;">
+                <ChildContent>
+                    <RadzenDatePicker @bind-Value="@_newDeltaTimes.StartDate" Name="Start"
+                                      ShowTime="true" HourFormat="24" DateFormat="dd.MM.yyyy HH:mm"
+                                      Style="width: 100%; border: none; box-shadow: none;"/>
+                </ChildContent>
+                <Helper>
+                    <RadzenRequiredValidator Component="Start" Text="Укажите время начала"/>
+                </Helper>
+            </RadzenFormField>
+
+            @* 3. Дата и время окончания *@
+            <RadzenFormField Text="Окончание" Variant="Variant.Outlined" Style="width: 100%; flex: 1;">
+                <ChildContent>
+                    <RadzenDatePicker @bind-Value="@_newDeltaTimes.EndDate" Name="End"
+                                      ShowTime="true" HourFormat="24" DateFormat="dd.MM.yyyy HH:mm"
+                                      Style="width: 100%; border: none; box-shadow: none;"/>
+                </ChildContent>
+                <Helper>
+                    <RadzenRequiredValidator Component="End" Text="Укажите время окончания"/>
+                    <RadzenCompareValidator Visible="@(_newDeltaTimes.EndDate < _newDeltaTimes.StartDate)"
+                                            Component="End" Value="@_newDeltaTimes.StartDate"
+                                            Operator="CompareOperator.GreaterThan"
+                                            Text="Не может быть раньше начала"/>
+                </Helper>
+            </RadzenFormField>
+        </RadzenStack>
+        
+        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" Gap="1rem">
+             <RadzenButton ButtonType="ButtonType.Submit" Text="Сохранить" Icon="save" ButtonStyle="ButtonStyle.Primary" />
+        </RadzenStack>
+    </RadzenTemplateForm>
+    </Body>
+</Modal>
+
+@code {
+
+    [Parameter] public string UserId { get; set; } = string.Empty;
+    [Parameter] public Action UpdateParentForm { get; set; }
+
+    Modal _modal;
+    DeltaTimes _newDeltaTimes;
+    Event _event;
+    
+    private async Task HandleSubmit() {
+
+        if (_event != null) {
+            _newDeltaTimes.EventId = _event.Id;
+        }
+
+        _newDeltaTimes.CreatorId = UserId;
+
+        await DeltaTimesService.UpsertDeltaTimesAsync(_newDeltaTimes);
+        StateHasChanged();
+        UpdateParentForm?.Invoke();
+    }
+
+    
+    public void Open(Event? eEvent = null, DeltaTimes? deltaTimes = null) {
+        _event = eEvent;
+        
+        _newDeltaTimes = new DeltaTimes(deltaTimes);
+        if (deltaTimes == null) {
+            _newDeltaTimes = new DeltaTimes();
+        }
+
+        _modal.Open();
+    }
+}

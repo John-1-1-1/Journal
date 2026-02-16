@@ -24,7 +24,18 @@ public class DeltaTimesService {
             context.DeltaTimes.Add(deltaTimes);
         }
         else {
-            context.DeltaTimes.Update(deltaTimes);
+            var existingEntry = context.ChangeTracker.Entries<DeltaTimes>()
+                .FirstOrDefault(e => e.Entity.Id == deltaTimes.Id);
+            
+            if (existingEntry != null)
+            {
+                existingEntry.CurrentValues.SetValues(deltaTimes);
+            }
+            else
+            {
+                context.DeltaTimes.Attach(deltaTimes);
+                context.Entry(deltaTimes).State = EntityState.Modified;
+            }
         }
 
         await context.SaveChangesAsync();
@@ -46,12 +57,5 @@ public class DeltaTimesService {
         deltaTimes.Active = false;
         context.DeltaTimes.Update(deltaTimes);
         await context.SaveChangesAsync();
-    }
-
-    public async Task DeleteCategoryAsync(DeltaTimes deltaTimes) {
-        using var context = await _dbFactory.CreateDbContextAsync();
-        deltaTimes.Active = false;
-        context.DeltaTimes.Update(deltaTimes);
-        await context.SaveChangesAsync();
-    }
+    } 
 }
